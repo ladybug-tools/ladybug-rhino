@@ -186,8 +186,7 @@ def from_polyline2d_to_joined_polyline(polylines, z=0):
         z: A number for the Z-coordinate. (Default: 0).
 
     Returns:
-        A Rhino brep constructed from the polygon and the offset distance. If offset
-        is unsuccessful, just the polyline will be returned.
+        A Rhino PolylineCurve or LineCurve constructed from input Polylines.
     """
     line_crv = []
     for pl in polylines:
@@ -197,7 +196,7 @@ def from_polyline2d_to_joined_polyline(polylines, z=0):
             line_crv.append(from_linesegment2d(pl))
         else:
             line_crv.append(from_polyline2d(pl))
-    return rg.Curve.JoinCurves(line_crv)[0]
+    return rg.Curve.JoinCurves(line_crv)[0] if len(line_crv) > 1 else line_crv[0]
 
 
 def from_polyline2d_to_offset_brep(polylines, offset, z=0):
@@ -221,6 +220,9 @@ def from_polyline2d_to_offset_brep(polylines, offset, z=0):
     if off_curves is not None:
         all_curves.extend(off_curves)
         offset_brep = rg.Brep.CreatePlanarBreps(all_curves)
+        if offset_brep is None:  # special case of a LineCurve
+            line = rg.Brep.CreateDevelopableLoft(all_curves[0], all_curves[1], False, False, 1)
+            return line[0]
         if len(offset_brep) == 1:
             if offset_brep[0].Loops.Count == 2:
                 return offset_brep[0]
